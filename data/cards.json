@@ -1,0 +1,1170 @@
+{
+  "game": "Cricket Duel",
+  "version": "1.1-build-pack",
+  "note": "'text' is the original card text. 'effects' is a machine-readable translation produced by Claude and is a DRAFT: verify against text. Events/specials/team events have implemented=false until built. Delivery 'length' tags are adopted (see lengthTags) but were added after the original export.",
+  "effectKinds": "See docs/SPEC.md section 9 for the effect vocabulary and condition keys.",
+  "battingCore": [
+    {
+      "id": "cover_drive",
+      "name": "Cover Drive",
+      "subtype": "balanced",
+      "count": 3,
+      "text": [
+        "+3 vs Full",
+        "Momentum >=4 -> Advantage"
+      ],
+      "effects": [
+        {
+          "kind": "rollMod",
+          "value": 3,
+          "if": {
+            "deliveryLength": "full"
+          }
+        },
+        {
+          "kind": "advantage",
+          "if": {
+            "batterMomentumAtLeast": 4
+          }
+        }
+      ],
+      "combo": {
+        "condition": "3 different balanced shots in the over",
+        "effect": "+2 momentum (batter)"
+      }
+    },
+    {
+      "id": "straight_drive",
+      "name": "Straight Drive",
+      "subtype": "balanced",
+      "count": 2,
+      "text": [
+        "+2 vs Pace",
+        "Safe if roll >5"
+      ],
+      "effects": [
+        {
+          "kind": "rollMod",
+          "value": 2,
+          "if": {
+            "deliveryType": "pace"
+          }
+        },
+        {
+          "kind": "safeIfRawRollAbove",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "flick",
+      "name": "Flick",
+      "subtype": "balanced",
+      "count": 2,
+      "text": [
+        "+2",
+        "Momentum >=2 -> +1"
+      ],
+      "effects": [
+        {
+          "kind": "rollMod",
+          "value": 2
+        },
+        {
+          "kind": "rollMod",
+          "value": 1,
+          "if": {
+            "batterMomentumAtLeast": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "backfoot_punch",
+      "name": "Backfoot Punch",
+      "subtype": "balanced",
+      "count": 2,
+      "text": [
+        "+3 vs Short",
+        "-2 vs Yorker"
+      ],
+      "effects": [
+        {
+          "kind": "rollMod",
+          "value": 3,
+          "if": {
+            "deliveryLength": "short"
+          }
+        },
+        {
+          "kind": "rollMod",
+          "value": -2,
+          "if": {
+            "deliveryName": "Yorker"
+          }
+        }
+      ]
+    },
+    {
+      "id": "late_cut",
+      "name": "Late Cut",
+      "subtype": "balanced",
+      "count": 1,
+      "text": [
+        "+4 vs Spin",
+        "-2 vs Pace"
+      ],
+      "effects": [
+        {
+          "kind": "rollMod",
+          "value": 4,
+          "if": {
+            "deliveryType": "spin"
+          }
+        },
+        {
+          "kind": "rollMod",
+          "value": -2,
+          "if": {
+            "deliveryType": "pace"
+          }
+        }
+      ],
+      "combo": {
+        "condition": "2 Late Cut + 1 Flick in the over",
+        "effect": "Draw 1 card"
+      }
+    },
+    {
+      "id": "forward_defense",
+      "name": "Forward Defense",
+      "subtype": "defensive",
+      "count": 3,
+      "text": [
+        "+4 avoid wicket",
+        "Max 2 runs"
+      ],
+      "effects": [
+        {
+          "kind": "thresholdMod",
+          "value": -4
+        },
+        {
+          "kind": "maxRuns",
+          "value": 2
+        }
+      ],
+      "combo": {
+        "condition": "No wicket this over",
+        "effect": "+2 momentum (batter)"
+      }
+    },
+    {
+      "id": "leave",
+      "name": "Leave",
+      "subtype": "defensive",
+      "count": 2,
+      "text": [
+        "Dot ball",
+        "+1 momentum"
+      ],
+      "effects": [
+        {
+          "kind": "forceDot"
+        },
+        {
+          "kind": "momentum",
+          "value": 1,
+          "if": {
+            "side": "batter"
+          }
+        }
+      ]
+    },
+    {
+      "id": "soft_hands",
+      "name": "Soft Hands",
+      "subtype": "defensive",
+      "count": 3,
+      "text": [
+        "Ignore first wicket check",
+        "Max 1 run"
+      ],
+      "effects": [
+        {
+          "kind": "ignoreFirstWicketCheckThisOver"
+        },
+        {
+          "kind": "maxRuns",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "pull_shot",
+      "name": "Pull Shot",
+      "subtype": "aggressive",
+      "count": 3,
+      "text": [
+        "+4 vs Bouncer",
+        "Wicket +3"
+      ],
+      "effects": [
+        {
+          "kind": "rollMod",
+          "value": 4,
+          "if": {
+            "deliveryName": "Bouncer"
+          }
+        },
+        {
+          "kind": "thresholdMod",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "lofted_drive",
+      "name": "Lofted Drive",
+      "subtype": "aggressive",
+      "count": 3,
+      "text": [
+        "+5",
+        "Wicket +3",
+        "Momentum >=3 -> Advantage"
+      ],
+      "effects": [
+        {
+          "kind": "rollMod",
+          "value": 5
+        },
+        {
+          "kind": "thresholdMod",
+          "value": 3
+        },
+        {
+          "kind": "advantage",
+          "if": {
+            "batterMomentumAtLeast": 3
+          }
+        }
+      ],
+      "combo": {
+        "condition": "2+ aggressive shots in the over",
+        "effect": "Next ball Advantage"
+      }
+    },
+    {
+      "id": "slog_sweep",
+      "name": "Slog Sweep",
+      "subtype": "aggressive",
+      "count": 2,
+      "text": [
+        "+5 vs Spin",
+        "-3 vs Pace"
+      ],
+      "effects": [
+        {
+          "kind": "rollMod",
+          "value": 5,
+          "if": {
+            "deliveryType": "spin"
+          }
+        },
+        {
+          "kind": "rollMod",
+          "value": -3,
+          "if": {
+            "deliveryType": "pace"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ramp_shot",
+      "name": "Ramp Shot",
+      "subtype": "aggressive",
+      "count": 1,
+      "text": [
+        "Auto 4 runs",
+        "Out vs Bouncer"
+      ],
+      "effects": [
+        {
+          "kind": "autoRuns",
+          "value": 4
+        },
+        {
+          "kind": "autoWicket",
+          "if": {
+            "deliveryName": "Bouncer"
+          }
+        }
+      ]
+    },
+    {
+      "id": "inside_out",
+      "name": "Inside-Out Shot",
+      "subtype": "aggressive",
+      "count": 1,
+      "text": [
+        "Ignore field",
+        "Requires >=12"
+      ],
+      "effects": [
+        {
+          "kind": "ignoreField"
+        },
+        {
+          "kind": "requiresModifiedRollAtLeast",
+          "value": 12
+        }
+      ]
+    }
+  ],
+  "bowlingCore": [
+    {
+      "id": "yorker",
+      "name": "Yorker",
+      "subtype": "pace",
+      "length": "full",
+      "baseThreshold": 8,
+      "count": 4,
+      "text": [
+        "Max 2 runs",
+        "+4 wicket vs aggressive",
+        "Momentum >=4 -> Disadvantage"
+      ],
+      "effects": [
+        {
+          "kind": "maxRuns",
+          "value": 2
+        },
+        {
+          "kind": "thresholdMod",
+          "value": 4,
+          "if": {
+            "shotSubtype": "aggressive"
+          }
+        },
+        {
+          "kind": "disadvantage",
+          "if": {
+            "bowlerMomentumAtLeast": 4
+          }
+        }
+      ],
+      "combo": {
+        "condition": "2+ Yorkers in the over",
+        "effect": "Next over, first ball +2 wicket threshold"
+      }
+    },
+    {
+      "id": "bouncer",
+      "name": "Bouncer",
+      "subtype": "pace",
+      "length": "short",
+      "baseThreshold": 5,
+      "count": 4,
+      "text": [
+        "+2 wicket",
+        "+3 vs Pull",
+        "Low momentum -> Disadvantage"
+      ],
+      "effects": [
+        {
+          "kind": "thresholdMod",
+          "value": 2
+        },
+        {
+          "kind": "rollMod",
+          "value": -3,
+          "if": {
+            "shotName": "Pull Shot"
+          }
+        },
+        {
+          "kind": "disadvantage",
+          "if": {
+            "bowlerMomentumAtMost": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "outswinger",
+      "name": "Outswinger",
+      "subtype": "pace",
+      "length": "good",
+      "baseThreshold": 7,
+      "count": 3,
+      "text": [
+        "+3 vs Drives"
+      ],
+      "effects": [
+        {
+          "kind": "rollMod",
+          "value": -3,
+          "if": {
+            "shotNameIn": [
+              "Cover Drive",
+              "Straight Drive",
+              "Lofted Drive"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "slower_ball",
+      "name": "Slower Ball",
+      "subtype": "pace",
+      "length": "good",
+      "baseThreshold": 6,
+      "count": 3,
+      "text": [
+        "Cancel aggressive bonuses"
+      ],
+      "effects": [
+        {
+          "kind": "cancelShotBonuses",
+          "if": {
+            "shotSubtype": "aggressive"
+          }
+        }
+      ]
+    },
+    {
+      "id": "off_spin",
+      "name": "Off Spin",
+      "subtype": "spin",
+      "length": "good",
+      "baseThreshold": 6,
+      "count": 4,
+      "text": [
+        "+2 vs Defensive"
+      ],
+      "effects": [
+        {
+          "kind": "rollMod",
+          "value": -2,
+          "if": {
+            "shotSubtype": "defensive"
+          }
+        }
+      ]
+    },
+    {
+      "id": "leg_spin",
+      "name": "Leg Spin",
+      "subtype": "spin",
+      "length": "good",
+      "baseThreshold": 7,
+      "count": 4,
+      "text": [
+        "+3 vs Defensive",
+        "Weak vs Aggressive"
+      ],
+      "effects": [
+        {
+          "kind": "rollMod",
+          "value": -3,
+          "if": {
+            "shotSubtype": "defensive"
+          }
+        },
+        {
+          "kind": "rollMod",
+          "value": 2,
+          "if": {
+            "shotSubtype": "aggressive"
+          }
+        }
+      ]
+    },
+    {
+      "id": "googly",
+      "name": "Googly",
+      "subtype": "spin",
+      "length": "good",
+      "baseThreshold": 7,
+      "count": 3,
+      "text": [
+        "Batter -2",
+        "Low momentum -> Disadvantage"
+      ],
+      "effects": [
+        {
+          "kind": "rollMod",
+          "value": -2
+        },
+        {
+          "kind": "disadvantage",
+          "if": {
+            "bowlerMomentumAtMost": 0
+          }
+        }
+      ],
+      "combo": {
+        "condition": "2 spin types in the over",
+        "effect": "Batter -2 next ball"
+      }
+    },
+    {
+      "id": "flighted_ball",
+      "name": "Flighted Ball",
+      "subtype": "spin",
+      "length": "full",
+      "baseThreshold": 6,
+      "count": 3,
+      "text": [
+        "+3 wicket vs Aggressive"
+      ],
+      "effects": [
+        {
+          "kind": "thresholdMod",
+          "value": 3,
+          "if": {
+            "shotSubtype": "aggressive"
+          }
+        }
+      ]
+    }
+  ],
+  "battingEvents": [
+    {
+      "id": "crowd_roar",
+      "name": "Crowd Roar",
+      "count": 2,
+      "text": [
+        "+2 roll",
+        "+1 momentum"
+      ],
+      "implemented": false,
+      "effects": [
+        {
+          "kind": "rollMod",
+          "value": 2
+        },
+        {
+          "kind": "momentum",
+          "value": 1,
+          "if": {
+            "side": "batter"
+          }
+        }
+      ]
+    },
+    {
+      "id": "read_the_bowler",
+      "name": "Read the Bowler",
+      "count": 2,
+      "text": [
+        "Predict type",
+        "Correct -> Advantage"
+      ],
+      "implemented": false,
+      "effects": [
+        {
+          "kind": "predictBowlingType_advantage"
+        }
+      ]
+    },
+    {
+      "id": "quick_running",
+      "name": "Quick Running",
+      "count": 2,
+      "text": [
+        "+2 roll"
+      ],
+      "implemented": false,
+      "effects": [
+        {
+          "kind": "rollMod",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "mind_game_bat",
+      "name": "Mind Game",
+      "count": 1,
+      "text": [
+        "Opponent -2"
+      ],
+      "implemented": false,
+      "effects": [
+        {
+          "kind": "rollMod",
+          "value": -2,
+          "if": {
+            "target": "opponentEffect"
+          }
+        }
+      ]
+    },
+    {
+      "id": "find_the_gap",
+      "name": "Find the Gap",
+      "count": 1,
+      "text": [
+        "+3 roll"
+      ],
+      "implemented": false,
+      "effects": [
+        {
+          "kind": "rollMod",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "no_ball",
+      "name": "No Ball",
+      "count": 1,
+      "text": [
+        "Rebowl",
+        "Cannot be out"
+      ],
+      "implemented": false,
+      "effects": [
+        {
+          "kind": "rebowl"
+        },
+        {
+          "kind": "cannotBeOut"
+        }
+      ]
+    },
+    {
+      "id": "take_on_the_bowler",
+      "name": "Take on the Bowler",
+      "count": 1,
+      "text": [
+        "Advantage",
+        "Wicket +2"
+      ],
+      "implemented": false,
+      "effects": [
+        {
+          "kind": "advantage"
+        },
+        {
+          "kind": "thresholdMod",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "break_the_field",
+      "name": "Break the Field",
+      "count": 1,
+      "text": [
+        "Ignore field",
+        "+2"
+      ],
+      "implemented": false,
+      "effects": [
+        {
+          "kind": "ignoreField"
+        },
+        {
+          "kind": "rollMod",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "intent_shift",
+      "name": "Intent Shift",
+      "count": 2,
+      "text": [
+        "Change intent",
+        "-1 mid-over"
+      ],
+      "implemented": false,
+      "effects": [
+        {
+          "kind": "changeIntent"
+        },
+        {
+          "kind": "rollMod",
+          "value": -1
+        }
+      ]
+    },
+    {
+      "id": "controlled_shift",
+      "name": "Controlled Shift",
+      "count": 1,
+      "text": [
+        "Change intent no penalty"
+      ],
+      "implemented": false,
+      "effects": [
+        {
+          "kind": "changeIntent"
+        }
+      ]
+    },
+    {
+      "id": "all_in_attack",
+      "name": "All-In Attack",
+      "count": 1,
+      "text": [
+        "Attack mode",
+        "+2",
+        "+1 wicket"
+      ],
+      "implemented": false,
+      "effects": [
+        {
+          "kind": "setIntent",
+          "value": "attack"
+        },
+        {
+          "kind": "rollMod",
+          "value": 2
+        },
+        {
+          "kind": "thresholdMod",
+          "value": 1
+        }
+      ]
+    }
+  ],
+  "bowlingEvents": [
+    {
+      "id": "slip_trap",
+      "name": "Slip Trap",
+      "count": 2,
+      "text": [
+        "+2 wicket",
+        "+1 momentum bonus"
+      ],
+      "implemented": false,
+      "effects": [
+        {
+          "kind": "thresholdMod",
+          "value": 2
+        },
+        {
+          "kind": "momentum",
+          "value": 1,
+          "if": {
+            "side": "bowler"
+          }
+        }
+      ]
+    },
+    {
+      "id": "dot_pressure",
+      "name": "Dot Pressure",
+      "count": 2,
+      "text": [
+        "Dot -> +2 momentum"
+      ],
+      "implemented": false,
+      "effects": [
+        {
+          "kind": "momentum",
+          "value": 2,
+          "if": {
+            "side": "bowler",
+            "ifResult": "dot"
+          }
+        }
+      ]
+    },
+    {
+      "id": "deep_field",
+      "name": "Deep Field",
+      "count": 1,
+      "text": [
+        "-2 high rolls"
+      ],
+      "implemented": false,
+      "effects": [
+        {
+          "kind": "rollModIfHighRoll",
+          "value": -2
+        }
+      ]
+    },
+    {
+      "id": "run_out_chance",
+      "name": "Run Out Chance",
+      "count": 1,
+      "text": [
+        "1-2 runs -> wicket chance"
+      ],
+      "implemented": false,
+      "effects": [
+        {
+          "kind": "runOutChance",
+          "if": {
+            "runsIn": [
+              1,
+              2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "mind_game_bowl",
+      "name": "Mind Game",
+      "count": 1,
+      "text": [
+        "-2 roll"
+      ],
+      "implemented": false,
+      "effects": [
+        {
+          "kind": "rollMod",
+          "value": -2
+        }
+      ]
+    },
+    {
+      "id": "brilliant_fielding",
+      "name": "Brilliant Fielding",
+      "count": 1,
+      "text": [
+        "-3 roll"
+      ],
+      "implemented": false,
+      "effects": [
+        {
+          "kind": "rollMod",
+          "value": -3
+        }
+      ]
+    },
+    {
+      "id": "bang_on_the_helmet",
+      "name": "Bang on the Helmet",
+      "count": 1,
+      "text": [
+        "-3 momentum",
+        "Disadvantage next ball"
+      ],
+      "implemented": false,
+      "effects": [
+        {
+          "kind": "momentum",
+          "value": -3,
+          "if": {
+            "side": "batter"
+          }
+        },
+        {
+          "kind": "disadvantageNextBall"
+        }
+      ]
+    },
+    {
+      "id": "verbal_pressure",
+      "name": "Verbal Pressure",
+      "count": 1,
+      "text": [
+        "No batter events",
+        "Disadvantage"
+      ],
+      "implemented": false,
+      "effects": [
+        {
+          "kind": "blockOpponentEvents"
+        },
+        {
+          "kind": "disadvantage"
+        }
+      ]
+    },
+    {
+      "id": "field_collapse_trap",
+      "name": "Field Collapse Trap",
+      "count": 1,
+      "text": [
+        "Big run -> next ball wicket boost"
+      ],
+      "implemented": false,
+      "effects": [
+        {
+          "kind": "nextBallThresholdMod",
+          "if": {
+            "ifRunsAtLeast": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "field_change",
+      "name": "Field Change",
+      "count": 2,
+      "text": [
+        "Switch field"
+      ],
+      "implemented": false,
+      "effects": [
+        {
+          "kind": "setField"
+        }
+      ]
+    },
+    {
+      "id": "quick_field_shift",
+      "name": "Quick Field Shift",
+      "count": 1,
+      "text": [
+        "Temporary field change"
+      ],
+      "implemented": false,
+      "effects": [
+        {
+          "kind": "setFieldThisBallOnly"
+        }
+      ]
+    },
+    {
+      "id": "all_out_attack_field",
+      "name": "All-Out Attack Field",
+      "count": 1,
+      "text": [
+        "+1 wicket",
+        "Batter +1"
+      ],
+      "implemented": false,
+      "effects": [
+        {
+          "kind": "thresholdMod",
+          "value": 1
+        },
+        {
+          "kind": "rollMod",
+          "value": 1,
+          "if": {
+            "target": "batter"
+          }
+        }
+      ]
+    }
+  ],
+  "specials": [
+    {
+      "id": "free_hit",
+      "side": "batting",
+      "name": "Free Hit",
+      "text": [
+        "No wicket",
+        "Advantage"
+      ],
+      "implemented": false
+    },
+    {
+      "id": "clutch_finisher",
+      "side": "batting",
+      "name": "Clutch Finisher",
+      "text": [
+        "+6 roll",
+        "Late over boost"
+      ],
+      "implemented": false
+    },
+    {
+      "id": "perfect_timing",
+      "side": "batting",
+      "name": "Perfect Timing",
+      "text": [
+        "Advantage",
+        "Ignore negatives"
+      ],
+      "implemented": false
+    },
+    {
+      "id": "reset_focus",
+      "side": "batting",
+      "name": "Reset Focus",
+      "text": [
+        "Redraw",
+        "+2 momentum"
+      ],
+      "implemented": false
+    },
+    {
+      "id": "unplayable_delivery",
+      "side": "bowling",
+      "name": "Unplayable Delivery",
+      "text": [
+        "Disadvantage",
+        "+2 wicket"
+      ],
+      "implemented": false
+    },
+    {
+      "id": "hat_trick_ball",
+      "side": "bowling",
+      "name": "Hat-Trick Ball",
+      "text": [
+        "+6 wicket"
+      ],
+      "implemented": false
+    },
+    {
+      "id": "perfect_line",
+      "side": "bowling",
+      "name": "Perfect Line",
+      "text": [
+        "Fixed roll control"
+      ],
+      "implemented": false
+    },
+    {
+      "id": "field_masterstroke",
+      "side": "bowling",
+      "name": "Field Masterstroke",
+      "text": [
+        "Force low roll"
+      ],
+      "implemented": false
+    }
+  ],
+  "teams": [
+    {
+      "name": "India",
+      "style": "control",
+      "events": [
+        {
+          "name": "Spin Web",
+          "text": [
+            "Spin only",
+            "Disadvantage",
+            "Dot -> +2 momentum"
+          ]
+        },
+        {
+          "name": "Silky Timing",
+          "text": [
+            "Advantage",
+            "Ignore negatives"
+          ]
+        },
+        {
+          "name": "Chase Mastery",
+          "text": [
+            "+3 roll",
+            "+1 momentum"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Australia",
+      "style": "aggression",
+      "events": [
+        {
+          "name": "Relentless Pace",
+          "text": [
+            "Pace only",
+            "Disadvantage",
+            "Wicket -> +2 momentum"
+          ]
+        },
+        {
+          "name": "Mental Disintegration",
+          "text": [
+            "No events",
+            "-2 roll"
+          ]
+        },
+        {
+          "name": "All-Out Attack Field",
+          "text": [
+            "+2 wicket",
+            "Batter +1"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "England",
+      "style": "high_risk",
+      "events": [
+        {
+          "name": "Bazball Surge",
+          "text": [
+            "Attack",
+            "Advantage",
+            "+2 wicket risk"
+          ]
+        },
+        {
+          "name": "Fearless Running",
+          "text": [
+            "+2 roll",
+            "Bonus runs high roll"
+          ]
+        },
+        {
+          "name": "Momentum Overdrive",
+          "text": [
+            "Double momentum"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "New Zealand",
+      "style": "consistency",
+      "events": [
+        {
+          "name": "Calm Under Pressure",
+          "text": [
+            "Ignore disadvantage",
+            "+2"
+          ]
+        },
+        {
+          "name": "Perfect Setup",
+          "text": [
+            "+2 roll",
+            "Opponent -1 momentum"
+          ]
+        },
+        {
+          "name": "Execution Focus",
+          "text": [
+            "Min roll threshold"
+          ]
+        }
+      ]
+    }
+  ],
+  "deckRules": {
+    "deckSize": 45,
+    "core": 28,
+    "events": 11,
+    "eventPool": 15,
+    "teamEvent": 1,
+    "special": 4,
+    "handSize": 10,
+    "preplaced": 6
+  },
+  "poolTotals": {
+    "battingEvents": 15,
+    "bowlingEvents": 15
+  },
+  "lengthTags": {
+    "values": [
+      "full",
+      "good",
+      "short"
+    ],
+    "meaning": {
+      "full": "pitched up, yorker-length or driveable",
+      "good": "good length, the default",
+      "short": "bounced in, short of a length"
+    },
+    "usedBy": "Conditions with deliveryLength, e.g. Cover Drive +3 vs Full, Backfoot Punch +3 vs Short"
+  }
+}
