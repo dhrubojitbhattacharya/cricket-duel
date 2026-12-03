@@ -105,10 +105,6 @@ export interface RulesConfig {
   edgeWithoutReview: 'out' | 'notOut'
   /** Not in the spec: a 10-card draw can hold fewer than 6 shots/deliveries. */
   shortHand: 'drawUntilEnough'
-  /** SPEC 6 says "max 1 combo per over". 'perPlayer' lets batter and bowler each take one. */
-  comboLimit: 'perPlayer' | 'perOver'
-  /** Q12: combo effects aimed at the next over expire at the end of the innings. */
-  carryCombosAcrossInnings: boolean
   /** Q13: the chase ends as soon as the target is passed. */
   chaseEndsImmediately: boolean
   /** Momentum both sides start each innings with. Not in the spec. */

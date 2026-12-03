@@ -11,8 +11,6 @@ export const DEFAULT_RULES: RulesConfig = {
   flatBaseThreshold: 6,
   edgeWithoutReview: 'out',
   shortHand: 'drawUntilEnough',
-  comboLimit: 'perPlayer',
-  carryCombosAcrossInnings: false,
   chaseEndsImmediately: true,
   startingMomentum: 0,
   allowEvents: true,
