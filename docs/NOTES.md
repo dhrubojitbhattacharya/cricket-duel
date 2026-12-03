@@ -21,7 +21,17 @@ found during the build (N#). Rule flags live in `src/engine/config.ts` (`DEFAULT
 
 Not reached yet: Q7 (team events), Q11 (specials). They are step 8.
 
-## Gaps found (need a design decision)
+## Designer decisions (after the first engine review)
+| # | Decision | Where |
+|---|---|---|
+| N1 | Decks stay at 44. The 45th card comes when teams are built. | `buildDeck` |
+| N2 | Each player gets **2 mulligans per over**, usable on any hand before placing. A mulligan shuffles the hand back into the draw pile and draws 10 fresh. A short hand must be mulliganed while one is left; once none are left, it is topped up to 6 shots/deliveries. | `mulligansPerOver`, `mulligan` action |
+| N3 | An unreviewed edge stays **out**. | `edgeWithoutReview` |
+| N7 | The Late Cut combo is left as is for now. | - |
+| N11 | Leg Spin "Weak vs Aggressive" = batter +2. | cards.json |
+| N12 | Bouncer / Googly "Low momentum -> Disadvantage" now affects the **next ball**: if this ball goes for 0-1 runs (dot or wicket included), the batter's next ball has Disadvantage; 2+ runs, none. Momentum no longer matters for this. It carries over the end of an over and expires at the end of the innings. | cards.json `disadvantageNextBall` + `ifRunsAtMost: 1` |
+
+## Gaps found (original notes, kept for history; see decisions above)
 - **N1 Deck size.** SPEC 1 says 45 = 28 + 11 + 1 + 4, but that sums to 44. Decks are built from the parts (44).
 - **N2 Short hands.** A 10-card draw holds fewer than 6 shots/deliveries about 26% of the time, so the player can't
   pre-place 6. Current rule: keep drawing until the hand has 6 (`shortHand: 'drawUntilEnough'`).

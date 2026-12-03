@@ -1,5 +1,16 @@
 // SPEC 4: momentum. Both values are clamped to 0..momentumMax; diff = batter - bowler.
-import type { BallOutcome, CardDef, Role } from './types'
+import type { BallOutcome, CardDef, Condition, Role } from './types'
+
+/** Result-dependent condition keys (ifResult, ifRunsAtLeast, ifRunsAtMost). Other keys are ignored here. */
+export function resultConditionHolds(cond: Condition | undefined, outcome: BallOutcome): boolean {
+  if (!cond) return true
+  const runs = outcome.kind === 'runs' ? outcome.runs : 0
+  const result = outcome.kind === 'runs' ? 'runs' : outcome.kind
+  if (cond.ifResult && cond.ifResult !== result) return false
+  if (typeof cond.ifRunsAtLeast === 'number' && runs < cond.ifRunsAtLeast) return false
+  if (typeof cond.ifRunsAtMost === 'number' && runs > cond.ifRunsAtMost) return false
+  return true
+}
 
 /** Effect of the momentum difference on the batter's roll. */
 export function momentumRollEffect(diff: number): { rollMod: number; advantage: boolean; disadvantage: boolean } {
@@ -47,13 +58,11 @@ export function resultMomentum(
       break
   }
   // Card and event momentum effects (e.g. Leave "+1 momentum").
-  const result = outcome.kind === 'runs' ? 'runs' : outcome.kind
   for (const { card, applies } of cards) {
     if (!applies) continue
     for (const e of card.effects) {
       if (e.kind !== 'momentum' || typeof e.value !== 'number' || !e.side) continue
-      if (e.if?.ifResult && e.if.ifResult !== result) continue
-      if (typeof e.if?.ifRunsAtLeast === 'number' && runs < e.if.ifRunsAtLeast) continue
+      if (!resultConditionHolds(e.if, outcome)) continue
       out.push({ role: e.side, value: e.value, source: card.name })
     }
   }

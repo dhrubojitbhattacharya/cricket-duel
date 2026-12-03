@@ -1,6 +1,6 @@
 // Test-only drivers. The real AI is build step 6.
 import { getCard, TEAMS } from '../src/engine/cards'
-import { createMatch, pendingDecisions, placeableCards, reduce, type MatchSetup } from '../src/engine/match'
+import { createMatch, mustMulligan, pendingDecisions, placeableCards, reduce, type MatchSetup } from '../src/engine/match'
 import { rollDie, shuffle } from '../src/engine/rng'
 import type { Action, CardInstance, LogEntry, MatchState, PlayerId } from '../src/engine/types'
 
@@ -24,6 +24,8 @@ export function randomAction(state: MatchState, bot: { rng: number }): Action {
   const d = pendingDecisions(state)[0]
   const coin = () => rollDie(bot, 2) === 1
   switch (d.kind) {
+    case 'mulligan':
+      return { type: 'mulligan', player: d.player }
     case 'place': {
       const cards = shuffle(bot, placeableCards(state, d.player).map((c) => c.iid)).slice(0, 6)
       return { type: 'place', player: d.player, cards }
@@ -69,6 +71,13 @@ export function rig(state: MatchState, shots: string[], deliveries: string[]): M
   s.players[s.innings.batting].placed = mk(shots, 'bat')
   s.players[s.innings.bowling].placed = mk(deliveries, 'bowl')
   s.phase = 'declare'
+  return s
+}
+
+/** Mulligan until the player can pre-place a full over (forced while a mulligan is left). */
+export function ready(state: MatchState, player: PlayerId): MatchState {
+  let s = state
+  while (mustMulligan(s, player)) s = reduce(s, { type: 'mulligan', player }).state
   return s
 }
 

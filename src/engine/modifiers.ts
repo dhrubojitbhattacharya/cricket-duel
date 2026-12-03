@@ -46,7 +46,7 @@ export interface BallContext {
 }
 
 /** Condition keys that only make sense once the ball's result is known (momentum effects). */
-const RESULT_KEYS = new Set(['ifResult', 'ifRunsAtLeast'])
+const RESULT_KEYS = new Set(['ifResult', 'ifRunsAtLeast', 'ifRunsAtMost'])
 
 /**
  * Evaluate a pre-result condition. Returns 'unsupported' if it uses a key the engine does not
@@ -107,6 +107,7 @@ export const CORE_EFFECT_KINDS = new Set([
   'ignoreFirstWicketCheckThisOver',
   'safeIfRawRollAbove',
   'requiresModifiedRollAtLeast',
+  'disadvantageNextBall',
 ])
 
 /** Kinds an Event may use while events are unimplemented. Dice changes happen before the event
@@ -217,6 +218,16 @@ export function computeModifiers(ctx: BallContext): ComputedBall {
       case 'momentum':
         // Applied in the momentum update (SPEC 4), after the result is known.
         return true
+      case 'disadvantageNextBall': {
+        const most = e.if?.ifRunsAtMost
+        rules.push({
+          source,
+          category,
+          target: 'rule',
+          note: typeof most === 'number' ? `Next ball Disadvantage if this ball scores ${most} or fewer` : 'Next ball Disadvantage',
+        })
+        return true
+      }
       default:
         return false
     }
@@ -272,14 +283,15 @@ export function computeModifiers(ctx: BallContext): ComputedBall {
 
   // Carried combo effects (next ball).
   for (const c of ctx.carry) {
-    if (c.kind === 'rollMod') rollMods.push({ source: c.source, category: 'combo', target: 'roll', value: c.value })
-    else if (c.kind === 'thresholdMod') thresholdMods.push({ source: c.source, category: 'combo', target: 'threshold', value: c.value })
+    const category: ModifierCategory = c.origin === 'card' ? 'carry' : 'combo'
+    if (c.kind === 'rollMod') rollMods.push({ source: c.source, category, target: 'roll', value: c.value })
+    else if (c.kind === 'thresholdMod') thresholdMods.push({ source: c.source, category, target: 'threshold', value: c.value })
     else if (c.kind === 'advantage') {
       r.advantage = true
-      rules.push({ source: c.source, category: 'combo', target: 'dice', note: 'Advantage' })
+      rules.push({ source: c.source, category, target: 'dice', note: 'Advantage' })
     } else {
       r.disadvantage = true
-      rules.push({ source: c.source, category: 'combo', target: 'dice', note: 'Disadvantage' })
+      rules.push({ source: c.source, category, target: 'dice', note: 'Disadvantage' })
     }
   }
 

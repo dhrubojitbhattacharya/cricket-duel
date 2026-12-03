@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { qualifyingCombos } from '../src/engine/combos'
 import { pendingDecisions, placeableCards, reduce } from '../src/engine/match'
 import type { MatchState } from '../src/engine/types'
-import { act, cardCount, finishBallPassively, newMatch, rig } from './helpers'
+import { act, cardCount, finishBallPassively, newMatch, ready, rig } from './helpers'
 
 const SIX = (id: string) => Array(6).fill(id)
 
@@ -34,6 +34,7 @@ describe('over setup flow (SPEC 2)', () => {
   it('runs draw/place -> bowler declares -> batter reacts -> balls', () => {
     let s = newMatch(1)
     expect(s.phase).toBe('placement')
+    for (const p of [0, 1] as const) s = ready(s, p)
     expect(pendingDecisions(s).map((d) => d.kind)).toEqual(['place', 'place'])
     for (const p of [0, 1] as const) {
       s = reduce(s, { type: 'place', player: p, cards: placeableCards(s, p).slice(0, 6).map((c) => c.iid) }).state
@@ -50,15 +51,16 @@ describe('over setup flow (SPEC 2)', () => {
   })
 
   it('draws 10 fresh cards each over and keeps 4 in hand after pre-placing 6', () => {
-    const s = newMatch(3)
-    for (const p of [0, 1] as const) expect(s.players[p].hand.length).toBeGreaterThanOrEqual(10)
+    let s = newMatch(3)
+    for (const p of [0, 1] as const) expect(s.players[p].hand.length).toBe(10)
+    s = ready(s, 0)
     const placed = reduce(s, { type: 'place', player: 0, cards: placeableCards(s, 0).slice(0, 6).map((c) => c.iid) }).state
     expect(placed.players[0].placed).toHaveLength(6)
     expect(placed.players[0].hand).toHaveLength(s.players[0].hand.length - 6)
   })
 
   it('rejects illegal placements', () => {
-    const s = newMatch(1)
+    const s = ready(newMatch(1), 0)
     const ok = placeableCards(s, 0).map((c) => c.iid)
     expect(() => reduce(s, { type: 'place', player: 0, cards: ok.slice(0, 5) })).toThrow()
     expect(() => reduce(s, { type: 'place', player: 0, cards: [ok[0], ...ok.slice(0, 5)] })).toThrow()
@@ -71,7 +73,7 @@ describe('over setup flow (SPEC 2)', () => {
 
   it('discards the hand at end of over and keeps every card in the deck (Q6)', () => {
     let s = newMatch(2)
-    for (const p of [0, 1] as const) s = reduce(s, { type: 'place', player: p, cards: placeableCards(s, p).slice(0, 6).map((c) => c.iid) }).state
+    for (const p of [0, 1] as const) s = reduce(ready(s, p), { type: 'place', player: p, cards: placeableCards(s, p).slice(0, 6).map((c) => c.iid) }).state
     s = declared(s)
     for (let i = 0; i < 6; i++) s = finishBallPassively(s).state
     while (s.phase === 'comboChoice') s = reduce(s, { type: 'chooseCombo', role: s.comboOptions!.batter.length ? 'batter' : 'bowler', combo: (s.comboOptions!.batter[0] ?? s.comboOptions!.bowler[0]) }).state

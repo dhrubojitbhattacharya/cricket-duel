@@ -84,24 +84,33 @@ export function drawOne(rng: RngHolder, deck: Deck): CardInstance | null {
   return deck.draw.pop() ?? null
 }
 
+export function coreCount(hand: CardInstance[]): number {
+  return hand.filter((c) => isCore(getCard(c.defId))).length
+}
+
 /**
- * Draw a fresh hand for an over: `handSize` cards (+ extra), then, if the hand holds fewer than
- * `preplaced` core cards, keep drawing until it does (rule config `shortHand: 'drawUntilEnough'`).
+ * Draw `size` cards for an over's hand. With `topUp`, a hand holding fewer than `preplaced`
+ * shots/deliveries keeps drawing until it does (used once a player has no mulligans left).
  */
-export function drawHand(rng: RngHolder, deck: Deck, extra = 0): CardInstance[] {
+export function drawHand(rng: RngHolder, deck: Deck, size: number = deckRules.handSize, topUp = true): CardInstance[] {
   const hand: CardInstance[] = []
-  for (let i = 0; i < deckRules.handSize + extra; i++) {
+  for (let i = 0; i < size; i++) {
     const c = drawOne(rng, deck)
     if (!c) break
     hand.push(c)
   }
-  const coreCount = () => hand.filter((c) => isCore(getCard(c.defId))).length
-  while (coreCount() < deckRules.preplaced) {
+  while (topUp && coreCount(hand) < deckRules.preplaced) {
     const c = drawOne(rng, deck)
     if (!c) throw new Error('Deck ran out of shots/deliveries')
     hand.push(c)
   }
   return hand
+}
+
+/** Mulligan: shuffle the hand back into the draw pile and draw a new hand of the same base size. */
+export function mulliganHand(rng: RngHolder, deck: Deck, hand: CardInstance[], size: number, topUp: boolean): CardInstance[] {
+  deck.draw = shuffle(rng, [...deck.draw, ...hand])
+  return drawHand(rng, deck, size, topUp)
 }
 
 export function teamEventIds(team: string): string[] {

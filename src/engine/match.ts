@@ -1,13 +1,13 @@
 // The match state machine: reduce(state, action) -> { state, log }.
 // placement -> declare -> intent -> (reveal -> events? -> drs?)x6 -> comboChoice? -> next over
 // ... -> inningsBreak -> innings 2 -> done.
-import { getCard, isCore } from './cards'
+import { deckRules, getCard, isCore } from './cards'
 import { comboByCard, qualifyingCombos } from './combos'
 import { DEFAULT_RULES } from './config'
-import { buildDeck, drawHand, newDeck, teamEventIds } from './deck'
+import { buildDeck, coreCount, drawHand, mulliganHand, newDeck, teamEventIds } from './deck'
 import { resolveEdge } from './drs'
 import { computeModifiers, diceMode, type BallContext, type ComputedBall } from './modifiers'
-import { applyMomentum, resultMomentum, type DrsMomentum, type MomentumChange } from './momentum'
+import { applyMomentum, resultConditionHolds, resultMomentum, type DrsMomentum, type MomentumChange } from './momentum'
 import { modifiedRoll, resolveBeforeWicketRoll, wicketRollResult } from './resolve'
 import { rollDie, seedToState } from './rng'
 import type {
@@ -117,6 +117,8 @@ export function createMatch(setup: MatchSetup): MatchState {
       hand: [],
       placed: null,
       extraDrawNextOver: 0,
+      drawSizeThisOver: deckRules.handSize,
+      mulligansLeft: 0,
     }
   }) as [PlayerState, PlayerState]
 
@@ -144,8 +146,11 @@ function startOver(state: MatchState, log: LogEntry[]): void {
   state.over = freshOver(index)
   for (const role of ROLES) {
     const p = state.players[playerFor(state, role)]
-    p.hand = drawHand(state, deckFor(state, role), p.extraDrawNextOver)
+    p.drawSizeThisOver = deckRules.handSize + p.extraDrawNextOver
     p.extraDrawNextOver = 0
+    p.mulligansLeft = state.rules.mulligansPerOver
+    // While a mulligan is left, a short hand is the player's to fix; after that it is topped up.
+    p.hand = drawHand(state, deckFor(state, role), p.drawSizeThisOver, p.mulligansLeft === 0)
     p.placed = null
   }
   state.phase = 'placement'
@@ -170,6 +175,9 @@ export function reduce(prev: MatchState, action: Action): ReduceResult {
   const state = structuredClone(prev)
   const log: LogEntry[] = []
   switch (action.type) {
+    case 'mulligan':
+      mulligan(state, action.player, log)
+      break
     case 'place':
       place(state, action.player, action.cards, log)
       break
@@ -208,11 +216,31 @@ export function reduce(prev: MatchState, action: Action): ReduceResult {
   return { state, log }
 }
 
+function roleOf(state: MatchState, player: PlayerId): Role {
+  return player === state.innings.batting ? 'batter' : 'bowler'
+}
+
+/** True when a player cannot pre-place a full over from their hand and still has a mulligan. */
+export function mustMulligan(state: MatchState, player: PlayerId): boolean {
+  const p = state.players[player]
+  return state.phase === 'placement' && !p.placed && p.mulligansLeft > 0 && coreCount(p.hand) < state.rules.ballsPerOver
+}
+
+function mulligan(state: MatchState, player: PlayerId, log: LogEntry[]): void {
+  if (state.phase !== 'placement') illegal('Mulligans happen before placing')
+  const p = state.players[player]
+  if (p.placed) illegal(`Player ${player} has already placed`)
+  if (p.mulligansLeft <= 0) illegal('No mulligans left this over')
+  p.mulligansLeft--
+  p.hand = mulliganHand(state, deckFor(state, roleOf(state, player)), p.hand, p.drawSizeThisOver, p.mulligansLeft === 0)
+  log.push({ type: 'info', text: `${p.name} mulligans (${p.mulligansLeft} left this over)` })
+}
+
 function place(state: MatchState, player: PlayerId, cards: string[], log: LogEntry[]): void {
   if (state.phase !== 'placement') illegal('Not the placement phase')
   const p = state.players[player]
   if (p.placed) illegal(`Player ${player} has already placed`)
-  const role: Role = player === state.innings.batting ? 'batter' : 'bowler'
+  const role = roleOf(state, player)
   const n = state.rules.ballsPerOver
   if (cards.length !== n) illegal(`Place exactly ${n} cards`)
   if (new Set(cards).size !== n) illegal('Each placed card must be different')
@@ -444,8 +472,16 @@ function finishBall(
   inn.balls++
   over.shotsPlayed.push(shot.id)
   over.deliveriesPlayed.push(delivery.id)
-  // Carried combo effects only ever apply to one ball.
+  // Carried effects only ever apply to one ball.
   inn.nextBall = []
+  // Bouncer / Googly: Disadvantage on the batter's next ball unless this one went for 2+ runs.
+  for (const card of [shot, delivery]) {
+    for (const e of card.effects) {
+      if (e.kind === 'disadvantageNextBall' && resultConditionHolds(e.if, outcome)) {
+        inn.nextBall.push({ kind: 'disadvantage', source: `${card.name} (previous ball)`, origin: 'card' })
+      }
+    }
+  }
 
   const entry: BallLog = {
     innings: inn.number,
@@ -608,7 +644,7 @@ export function matchResult(state: MatchState): NonNullable<MatchState['result']
 export interface PendingDecision {
   player: PlayerId
   role: Role
-  kind: 'place' | 'declare' | 'chooseIntent' | 'reveal' | 'event' | 'drs' | 'chooseCombo' | 'startInnings'
+  kind: 'mulligan' | 'place' | 'declare' | 'chooseIntent' | 'reveal' | 'event' | 'drs' | 'chooseCombo' | 'startInnings'
 }
 
 export function pendingDecisions(state: MatchState): PendingDecision[] {
@@ -618,7 +654,7 @@ export function pendingDecisions(state: MatchState): PendingDecision[] {
     case 'placement':
       return ([bat, bowl] as PlayerId[])
         .filter((p) => !state.players[p].placed)
-        .map((p) => ({ player: p, role: p === bat ? 'batter' : 'bowler', kind: 'place' }))
+        .map((p) => ({ player: p, role: p === bat ? 'batter' : 'bowler', kind: mustMulligan(state, p) ? 'mulligan' : 'place' }))
     case 'declare':
       return [{ player: bowl, role: 'bowler', kind: 'declare' }]
     case 'intent':

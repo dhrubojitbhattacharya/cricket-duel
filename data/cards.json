@@ -1,7 +1,7 @@
 {
   "game": "Cricket Duel",
   "version": "1.1-build-pack",
-  "note": "'text' is the original card text. 'effects' is a machine-readable translation produced by Claude and is a DRAFT: verify against text. Events/specials/team events have implemented=false until built. Delivery 'length' tags are adopted (see lengthTags) but were added after the original export.",
+  "note": "'text' is the original card text. 'effects' is a machine-readable translation produced by Claude and is a DRAFT: verify against text. Events/specials/team events have implemented=false until built. Delivery 'length' tags are adopted (see lengthTags) but were added after the original export. Designer decision: Bouncer/Googly 'Low momentum -> Disadvantage' means the batter's next ball has Disadvantage unless this ball goes for 2+ runs.",
   "effectKinds": "See docs/SPEC.md section 9 for the effect vocabulary and condition keys.",
   "battingCore": [
     {
@@ -384,9 +384,9 @@
           }
         },
         {
-          "kind": "disadvantage",
+          "kind": "disadvantageNextBall",
           "if": {
-            "bowlerMomentumAtMost": 0
+            "ifRunsAtMost": 1
           }
         }
       ]
@@ -499,9 +499,9 @@
           "value": -2
         },
         {
-          "kind": "disadvantage",
+          "kind": "disadvantageNextBall",
           "if": {
-            "bowlerMomentumAtMost": 0
+            "ifRunsAtMost": 1
           }
         }
       ],

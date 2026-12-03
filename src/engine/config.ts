@@ -10,7 +10,7 @@ export const DEFAULT_RULES: RulesConfig = {
   baseThresholdMode: 'card',
   flatBaseThreshold: 6,
   edgeWithoutReview: 'out',
-  shortHand: 'drawUntilEnough',
+  mulligansPerOver: 2,
   chaseEndsImmediately: true,
   startingMomentum: 0,
   allowEvents: true,

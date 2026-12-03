@@ -26,6 +26,7 @@ export interface Condition {
   bowlerMomentumAtMost?: number
   ifResult?: 'dot' | 'wicket' | 'runs'
   ifRunsAtLeast?: number
+  ifRunsAtMost?: number
   // Keys below appear in the drafted event data and are not evaluated yet (events are step 8).
   [unknownKey: string]: unknown
 }
@@ -103,8 +104,10 @@ export interface RulesConfig {
   flatBaseThreshold: number
   /** Not in the spec: what an edge (wicket roll 3-4) is when nobody reviews. See NOTES. */
   edgeWithoutReview: 'out' | 'notOut'
-  /** Not in the spec: a 10-card draw can hold fewer than 6 shots/deliveries. */
-  shortHand: 'drawUntilEnough'
+  /** Designer decision: each player may mulligan (reshuffle the hand into the draw pile and draw again)
+   *  this many times per over, before placing. A hand still short of 6 shots/deliveries once
+   *  mulligans run out is topped up by drawing until it has 6. */
+  mulligansPerOver: number
   /** Q13: the chase ends as soon as the target is passed. */
   chaseEndsImmediately: boolean
   /** Momentum both sides start each innings with. Not in the spec. */
@@ -127,13 +130,18 @@ export interface PlayerState {
   /** The 6 face-down cards for this over, ball 1 first. null until placed. */
   placed: CardInstance[] | null
   extraDrawNextOver: number
+  /** Cards drawn for this over's hand (10 + any extra), reused by a mulligan. */
+  drawSizeThisOver: number
+  mulligansLeft: number
 }
 
-export type CarryEffect =
-  | { kind: 'rollMod'; value: number; source: string }
-  | { kind: 'thresholdMod'; value: number; source: string }
-  | { kind: 'advantage'; source: string }
-  | { kind: 'disadvantage'; source: string }
+/** An effect waiting for the next ball. `origin` says whether a combo or a card's after-effect set it. */
+export type CarryEffect = { source: string; origin?: 'combo' | 'card' } & (
+  | { kind: 'rollMod'; value: number }
+  | { kind: 'thresholdMod'; value: number }
+  | { kind: 'advantage' }
+  | { kind: 'disadvantage' }
+)
 
 export interface InningsState {
   number: 1 | 2
@@ -239,6 +247,7 @@ export interface MatchState {
 // Actions
 
 export type Action =
+  | { type: 'mulligan'; player: PlayerId }
   | { type: 'place'; player: PlayerId; cards: string[] }
   | { type: 'declare'; bowlingType: BowlingType; field: Field }
   | { type: 'chooseIntent'; intent: Intent }
@@ -251,7 +260,7 @@ export type Action =
 // ---------------------------------------------------------------------------
 // Logs
 
-export type ModifierCategory = 'card' | 'intent' | 'field' | 'momentum' | 'event' | 'mismatch' | 'combo' | 'cap' | 'base'
+export type ModifierCategory = 'card' | 'intent' | 'field' | 'momentum' | 'event' | 'mismatch' | 'combo' | 'carry' | 'cap' | 'base'
 
 export interface ModifierEntry {
   source: string
