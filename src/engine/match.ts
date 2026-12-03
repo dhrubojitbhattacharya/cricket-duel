@@ -489,6 +489,8 @@ function finishBall(
     ball: over.ballIndex + 1,
     batterCard: shot.name,
     bowlerCard: delivery.name,
+    batterCardId: shot.id,
+    bowlerCardId: delivery.id,
     deliveryType: ball.effectiveType,
     deliveryLength: delivery.length!,
     converted: ball.converted,

@@ -309,6 +309,8 @@ export interface BallLog {
   ball: number
   batterCard: string
   bowlerCard: string
+  batterCardId: string
+  bowlerCardId: string
   deliveryType: BowlingType
   deliveryLength: DeliveryLength
   converted: boolean
